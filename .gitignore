@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.py[cod]
+.Python
+*.egg-info/
+dist/
+build/
+
+# 本地配置与密钥（含 Cookie）
+config/feeds.toml
+
+# 抓取产物
+data/*.json
+data/*.md
+!data/.gitkeep
+
+# 编辑器 / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp

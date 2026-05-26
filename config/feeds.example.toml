@@ -1,0 +1,37 @@
+# 复制为 feeds.toml 后填入 Cookie 与订阅列表
+#   cp config/feeds.example.toml config/feeds.toml
+
+[settings]
+hours = 24
+fallback_to_latest = true
+request_delay_seconds = 3
+bilibili_delay_seconds = 10
+bilibili_retry_max = 3
+bilibili_retry_base_seconds = 15
+timeout_seconds = 30
+
+# 可选：仅 B站/知乎 走国内 HTTP 代理
+# china_proxy = "http://你的国内VPS:8888"
+
+# 从浏览器登录后复制完整 Cookie（勿提交到 git）
+# bilibili_cookie = "SESSDATA=...; bili_jct=...; ..."
+# zhihu_cookie = "z_c0=...; ..."
+
+[[sources]]
+name = "B站-示例UP主"
+platform = "bilibili"
+user_id = "12345678"
+enabled = true
+
+[[sources]]
+name = "知乎-示例用户"
+platform = "zhihu"
+user_id = "your-zhihu-id"
+enabled = true
+
+[[sources]]
+name = "YouTube-示例频道"
+platform = "youtube"
+user_id = "channel_handle"
+channel_id = "UCxxxxxxxxxxxxxxxxxxxxxx"
+enabled = true
