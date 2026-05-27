@@ -1,0 +1,31 @@
+# 复制到 ~/.cc-connect/config.toml（保留你的 weixin token）
+# 微信对话走本地 LM Studio（minicpm5-1b-mlx），通过 scripts/claude 包装脚本
+
+language = "zh"
+
+[log]
+level = "info"
+
+[[projects]]
+name = "daily-digest"
+
+[projects.agent]
+type = "claudecode"
+
+[projects.agent.options]
+work_dir = "/Users/ryan_zhu/Code/Daily-Source-Digest"
+mode = "default"
+model = "minicpm5-1b-mlx"
+
+# PATH 优先找 scripts/claude（直连 LM Studio，绕过 Anthropic 认证）
+[projects.agent.options.env]
+PATH = "/Users/ryan_zhu/Code/Daily-Source-Digest/scripts:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+LM_STUDIO_URL = "http://127.0.0.1:1234"
+LM_STUDIO_MODEL = "minicpm5-1b-mlx"
+NO_PROXY = "127.0.0.1,localhost"
+
+[[projects.platforms]]
+type = "weixin"
+
+[projects.platforms.options]
+# token / account_id 由 cc-connect weixin setup 写入

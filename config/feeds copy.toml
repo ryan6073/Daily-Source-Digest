@@ -1,0 +1,158 @@
+# 博主订阅配置 — 运行: .venv/bin/python fetch_feeds.py
+
+[settings]
+hours = 24
+fallback_to_latest = true
+request_delay_seconds = 3
+bilibili_delay_seconds = 10
+bilibili_retry_max = 3
+bilibili_retry_base_seconds = 15
+timeout_seconds = 30
+fulltext_max_chars = 6000
+# B站/知乎 Cookie（勿提交到 git）
+bilibili_cookie = "buvid3=F1922418-F6AC-2F49-CE67-257F924552E258585infoc; b_nut=1770571658; _uuid=111E41088-3935-DE107-A10210-3589C22FF71360381infoc; buvid_fp=6c3b4e90c10fe718f86639db94675364; buvid4=1CCA11AF-8933-A7C3-12DC-8D0C282FE0E464296-026020901-KErGorFvGw6WlA5RbTRAcQ%3D%3D; CURRENT_FNVAL=4048; CURRENT_QUALITY=0; rpdid=|(ummm|YmYRu0J'u~~|l~u~m|; bsource=search_bing; bili_ticket=eyJhbGciOiJIUzI1NiIsImtpZCI6InMwMyIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3Nzk4Njg3ODMsImlhdCI6MTc3OTYwOTUyMywicGx0IjotMX0.xPRgnd34ljM4gyX6iXDMpD2Ovs-dyD2DBeLTR2r-VFs; bili_ticket_expires=1779868723; SESSDATA=6f5a0112%2C1795161900%2C1aff5%2A52CjCvdY2vRHEKXvQx15jZwfJhGxqeKm_Rfk9743AzniMvqiHVVRzleHgNG-P8mFbVdPISVmNCTXJtQlZGU0RRd01fVjlhN0o2LWotYUdPTXk4WGJLc3VXbUV5SEdsRTNHZVZZODlKRmFIMGN2TVYzdU93RDFuX2Z3dHlzaFJsX25lSGRBUWdCRlVRIIEC; bili_jct=60e1d44e150786674c94326c8b01f7a8; DedeUserID=381724726; DedeUserID__ckMd5=3129eea07c098581; sid=dc84pkqm; theme-tip-show=SHOWED; theme-avatar-tip-show=SHOWED; b_lsid=0D37EFBB_19E590866F1; home_feed_column=4; browser_resolution=840-909"
+zhihu_cookie = "_xsrf=aPGyF6PCtcEaA9dHkfKCr08q6S7l59PM; _zap=460ee7aa-d4a3-485f-933f-87a580b6c1fc; d_c0=FkGUFNlMDhyPTrTDSEnuXExC8FDYq-869aE=|1774776006; DATE=1779609352528; cmci9xde=U2FsdGVkX1/OGEXvkWck1MVByOV0YGtV8C0ESKLLTpTjipJGJlfeORxn7IbjO0bBgsprukgO8MPM2engxwweGw==; pmck9xge=U2FsdGVkX1/FxH32L46i7nZUKB9BPgSPkKGLjm3DfIQ=; assva6=U2FsdGVkX186IyIJOUQI3L1K6GVDzTjZAMHub1Yo620=; assva5=U2FsdGVkX1+aS4Xubm0jZpbMLZphvzRfv6apcvJdLrlSYkAVay/CHdy6mGoSV+omeR6Ny8G5fldGmlAhUHDcYQ==; crystal=U2FsdGVkX1+cnTawQ4iXib8dnMVaP5sZVtITdKHVwmQptSVbQ4wPu1JE1IxUM4mzD3ng/BBApZ0dbysiFZvKU16AJkjZGk+s7WRWqT4KxXrTPHsgkr9lKooci+/MkoSOWEGHlXu+wGn3Z0XdoYgSLM+Oo74ID+ETRWsq/DrqpXVy7ctaXc+GJdyjl0EoqD/7WNGlRIU3HgDfsh12K+dlYxcmnxPgOI/L15gn9S2ttA0rKxdf8TMK8LKWnhX/ZWet; vmce9xdq=U2FsdGVkX19Bs1vst+KiNpjWflXIhk/j0tznaqGdrRTmBkSQRLBYAT45iFwQA4MPIXNqp4iyCnLnd8LKDNZCazWe/t+SHD0lpULU31K9Fe1N80I/W/Znw4dGBaRuzAPIjcllqqlChvkeBoiuThvMvYKNjSKZRmo0OmWfaWYHpc0=; __zse_ck=005_Cew0H=cfNfq6hp=xMkU96TDnJ8pHOqtGyaC2hYWzS4ZzL8M/wXrJnGexMA2IuBk0CJ0j3h1waPVnH3VRN=p2NEYPKoAb6CVGtkxvigXMHp6oL//QjVP93QSDT38oWhZ0-g/8AL8v0z8p4U+n9dDi4Zp3m9/8pw2x++06wHGQNQU77JcVBW0d21YGTeubVdLzpLWSP/UvB41reXqBETN7lVzhEeTNg8tvQO90jlusMqcL/pxrg5uCT4NN9+M4qMz0r; captcha_session_v2=2|1:0|10:1779609387|18:captcha_session_v2|88:aG1Xc2xod0lCVHY2c2IwMGJObnFtcFhtQVNzOElEa1ZPZnpwVVpJUlNaUWkrUTIvSXNOOXVsUlJYVDNIS01yUQ==|7c9b11c3267da48e097cf9ba1d779bcfb44882d502225eed42b547a5bd9de9d4; gdxidpyhxdE=JdPWWIBkfr0GVpARGRuD4sz%2FhOt%2FvjZUa%2Bp7Nm6r0MvSZzRE74%2BRSW9i%2Bwth6jfu2fmD3mzN3XoyEbG6j2lu8afi%5CbAXJ7c%5Cqiw1lnf%5C2aXgvtNfVljtWROkeZ0sAj7ZUIALNZ5lUt%2FtDuDmKgqIYP4XDxn768e1O1lJ3%2FrYN%2BsjuUzu%3A1779611153086; z_c0=2|1:0|10:1779610529|4:z_c0|92:Mi4xNXA4NkVBQUFBQUFXUVpRVTJVd09IQ1lBQUFCZ0FsVk5vQUVBYXdDbmM5VUpGNV9GZVh5UEtPY284Nk5xZF95MmVR|173a257d236b6cc55d0b449e11e7f36106a9b4f542d04e97d9ec6d2aeb77e2bb; BEC=32377ec81629ec05d48c98f32428ae46"
+
+# 小红书直连失败时可选 RSSHub 自建实例（公网实例常 403/503）
+# rsshub_base = "http://127.0.0.1:1200"
+xiaohongshu_cookie = "abRequestId=f3ae6836-d4c5-520f-b1a1-9586ea4f6e4b; ets=1778493631263; xsecappid=xhs-pc-web; a1=19e167b2b5298fe5nne7qamd0pgnniffjfmg6wf5b30000370761; webId=1cb1fa104999b323476a692648f3ac97; x-rednote-datactry=CN; x-rednote-holderctry=CN; gid=yjdyKWDqjfVJyjdyKWDJDiEi2JjYid2IIdWA62D06f8Ukkq8II3iiK888qW8WKy8D82if4j8; web_session=0400698c5283900858b289e034384baa5d9c8f; id_token=VjEAALOg8eUDiN6LVKaDyfvb5d886t59NDRMaHLiHbBwC2LuxZmpmx0Eh5msB5mih4nEEcq1V2P3B8BK3IEcZMp7oFjjZyUImS3lHXaS89eIYMY0IiOH/YzXNMRasHsLJzBvXF80; acw_tc=0ad58e5417798142867834394e47516fae022a3b2e70db6cb2a9a8efae058b; webBuild=6.12.3; websectiga=cf46039d1971c7b9a650d87269f31ac8fe3bf71d61ebf9d9a0a87efb414b816c; sec_poison_id=b93e5aa4-6adb-4853-ad74-a73734184809; loadts=1779815798968"
+
+[settings.llm]
+base_url = "http://127.0.0.1:1234/v1"
+model = "minicpm5-1b-mlx"
+temperature = 0.2
+max_tokens = 180
+timeout_seconds = 120
+use_llm_summary = true
+llm_min_chars = 180
+
+[settings.cc_connect]
+enabled = true
+project = "daily-digest"
+send_html = true
+# cc_connect_bin = "cc-connect"
+# data_dir = "~/.cc-connect"
+
+# --- B站 (7) ---
+
+[[sources]]
+name = "B站-503316308"
+platform = "bilibili"
+user_id = "503316308"
+enabled = true
+
+[[sources]]
+name = "B站-12420432"
+platform = "bilibili"
+user_id = "12420432"
+enabled = true
+
+[[sources]]
+name = "B站-18235884"
+platform = "bilibili"
+user_id = "18235884"
+enabled = true
+
+[[sources]]
+name = "B站-3546829121652889"
+platform = "bilibili"
+user_id = "3546829121652889"
+enabled = true
+
+[[sources]]
+name = "B站-3493277124790919"
+platform = "bilibili"
+user_id = "3493277124790919"
+enabled = true
+
+[[sources]]
+name = "B站-1293512903"
+platform = "bilibili"
+user_id = "1293512903"
+enabled = true
+
+[[sources]]
+name = "B站-349950942"
+platform = "bilibili"
+user_id = "349950942"
+enabled = true
+
+# --- 知乎 (3) ---
+
+[[sources]]
+name = "知乎-昊天"
+platform = "zhihu"
+user_id = "hao-tian-87"
+enabled = true
+
+[[sources]]
+name = "知乎-jackgethome"
+platform = "zhihu"
+user_id = "jackgethome"
+enabled = true
+
+[[sources]]
+name = "知乎-jarlene-17"
+platform = "zhihu"
+user_id = "jarlene-17"
+enabled = true
+
+# --- 小红书 (1) ---
+# 主页: https://www.xiaohongshu.com/user/profile/65816ac90000000019013874
+
+[[sources]]
+name = "小红书-牛市口小小的冬瓜"
+platform = "xiaohongshu"
+user_id = "65816ac90000000019013874"
+enabled = true
+
+# --- YouTube (7) — 使用官方 RSS，无需 RSSHub ---
+
+[[sources]]
+name = "YouTube-algorithmicsimplicity"
+platform = "youtube"
+user_id = "algorithmicsimplicity"
+channel_id = "UC3sH8ShnMyB5MxavG1DaklA"
+enabled = true
+
+[[sources]]
+name = "YouTube-AndrejKarpathy"
+platform = "youtube"
+user_id = "AndrejKarpathy"
+channel_id = "UCXUPKJO5MZQN11PqgIvyuvQ"
+enabled = true
+
+[[sources]]
+name = "YouTube-ArtemKirsanov"
+platform = "youtube"
+user_id = "ArtemKirsanov"
+channel_id = "UCR2uRTQ53V_egXKFflMMaaw"
+enabled = true
+
+[[sources]]
+name = "YouTube-depth-first"
+platform = "youtube"
+user_id = "depth-first"
+channel_id = "UCgkjuHwj0xPcNG_OYMpf9cg"
+enabled = true
+
+[[sources]]
+name = "YouTube-jbhuang0604"
+platform = "youtube"
+user_id = "jbhuang0604"
+channel_id = "UCkQS_dP6GJTmYnMlox-YiKQ"
+enabled = true
+
+[[sources]]
+name = "YouTube-Mutual_Information"
+platform = "youtube"
+user_id = "Mutual_Information"
+channel_id = "UCCcrR0XBH0aWbdffktUBEdw"
+enabled = true
+
+[[sources]]
+name = "YouTube-statquest"
+platform = "youtube"
+user_id = "statquest"
+channel_id = "UCtYLUTtgS3k1Fg4y5tAhLbw"
+enabled = true

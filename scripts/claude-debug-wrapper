@@ -1,0 +1,17 @@
+#!/bin/bash
+# Wrapper to capture actual stdin/stdout between cc-connect and the Python claude wrapper
+LOG_DIR="$HOME/.cc-connect"
+STDIN_LOG="$LOG_DIR/pipe-stdin.log"
+STDOUT_LOG="$LOG_DIR/pipe-stdout.log"
+
+> "$STDIN_LOG"
+> "$STDOUT_LOG"
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Use tee to capture stdin and stdout
+# stdin: pipe through tee to log, then to the real script
+# stdout: pipe through tee to log
+exec "$SCRIPT_DIR/claude-real" "$@" \
+  > >(tee -a "$STDOUT_LOG") \
+  2>&1

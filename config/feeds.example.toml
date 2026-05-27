@@ -9,13 +9,33 @@ bilibili_delay_seconds = 10
 bilibili_retry_max = 3
 bilibili_retry_base_seconds = 15
 timeout_seconds = 30
+fulltext_max_chars = 6000
 
-# 可选：仅 B站/知乎 走国内 HTTP 代理
+# Mac 本地部署一般不需要代理；海外 VPS 可配置
 # china_proxy = "http://你的国内VPS:8888"
 
 # 从浏览器登录后复制完整 Cookie（勿提交到 git）
 # bilibili_cookie = "SESSDATA=...; bili_jct=...; ..."
 # zhihu_cookie = "z_c0=...; ..."
+
+# 小红书默认直连主页 SSR；失败时可配自建 RSSHub
+# rsshub_base = "http://127.0.0.1:1200"
+# xiaohongshu_cookie = "a1=...; web_session=...; ..."
+
+# 本地 LM Studio（MiniCPM5-1B-MLX）日报生成
+[settings.llm]
+base_url = "http://127.0.0.1:1234/v1"
+model = "minicpm5-1b-mlx"
+temperature = 0.2
+max_tokens = 180
+timeout_seconds = 120
+use_llm_summary = true
+llm_min_chars = 180
+
+[settings.cc_connect]
+enabled = true
+project = "daily-digest"
+send_html = true
 
 [[sources]]
 name = "B站-示例UP主"
@@ -30,8 +50,14 @@ user_id = "your-zhihu-id"
 enabled = true
 
 [[sources]]
+name = "小红书-示例博主"
+platform = "xiaohongshu"
+user_id = "5fxxxxxxxxxxxxxxxx"
+enabled = false
+
+[[sources]]
 name = "YouTube-示例频道"
 platform = "youtube"
 user_id = "channel_handle"
 channel_id = "UCxxxxxxxxxxxxxxxxxxxxxx"
-enabled = true
+enabled = false

@@ -1,84 +1,128 @@
 # Daily Source Digest
 
-聚合你关注的 **B站、知乎、YouTube** 博主更新，抓取后供 Cursor Agent 生成日报，并通过 [cc-connect](https://github.com/chenhg5/cc-connect) 推送到**飞书**。
+聚合你关注的 **B站、知乎、小红书、YouTube** 博主更新，在 Mac 本地抓取后由 **MiniCPM5（LM Studio）** 生成日报，并通过 [cc-connect](https://github.com/chenhg5/cc-connect) 推送到**微信**。
 
 ## 架构
 
 ```
 config/feeds.toml  →  fetch_feeds.py  →  data/latest.json
                                               ↓
-                                    Cursor Agent（日报提炼）
+                              generate_report.py（本地 LM Studio）
                                               ↓
-                                    cc-connect → 飞书机器人
+                                    data/daily_report.html
+                                              ↓
+                              push_cc_connect.py → 微信（cc-connect）
 ```
+
+一键执行：`python run_daily.py`（抓取 + 生成日报 + 可选推送微信）
 
 ## 功能
 
-- 多平台订阅：B站 / 知乎 / YouTube（可扩展 `custom` RSS）
+- 多平台订阅：B站 / 知乎 / 小红书（RSSHub）/ YouTube / 自定义 RSS
 - 24 小时内更新优先；无更新时回退为**该博主最新一条**
 - B站限流自动重试 + 可配置更长请求间隔
-- 可选国内 HTTP 代理（`china_proxy`，待实现时见 Issue）
+- Mac 本地直连 B站/知乎（浏览器 Cookie），无需海外代理
+- 本地 OpenAI 兼容 API 生成中文日报（默认 `http://127.0.0.1:1234`）
 
-## 快速开始
+## 快速开始（Mac + LM Studio）
 
-### 1. 环境
+### 1. 准备本地大模型
+
+确保 LM Studio 已启动并加载模型：
+
+```bash
+lms server start
+lms load minicpm5-1b-mlx --gpu max -y
+lms ps   # 确认 minicpm5-1b-mlx 为 active
+```
+
+### 2. Python 环境
 
 ```bash
 cd Daily-Source-Digest
 uv venv && uv pip install -r requirements.txt
 cp config/feeds.example.toml config/feeds.toml
-# 编辑 config/feeds.toml：填入博主列表与 Cookie
+# 编辑 config/feeds.toml：填入博主 user_id 与 Cookie
 ```
 
-### 2. 抓取
+### 3. 抓取 + 日报
 
 ```bash
-.venv/bin/python fetch_feeds.py
-# 输出：data/latest.json、data/latest.md
+.venv/bin/python run_daily.py
+# 或分步：
+.venv/bin/python fetch_feeds.py      # → data/latest.json
+.venv/bin/python generate_report.py # → data/daily_report.html
 ```
 
-### 3. 日报（Cursor Agent + 飞书）
+### 4. 推送到微信（cc-connect）
 
-- 安装 [Cursor Agent CLI](https://cursor.com/docs/cli) 并 `agent login`
-- 配置 [cc-connect](https://github.com/chenhg5/cc-connect) 飞书通道
-- 在飞书对机器人发送定时任务，例如：
+使用 [cc-connect](https://github.com/chenhg5/cc-connect) 桥接到**个人微信**（或企业微信），无需公网 IP。
 
+```bash
+brew install cc-connect
+cc-connect init                                   # 首次：生成 ~/.cc-connect/config.toml
+cc-connect weixin setup --project daily-digest   # 扫码绑定微信
+brew install claude-code                          # 微信对话走本地模型时需要
+cc-connect                                        # 另开终端保持运行
+.venv/bin/python run_daily.py --push
 ```
-/cron add 0 8 * * * 请运行项目目录下的 fetch_feeds.py，读取 data/latest.json，按 config/daily_report_prompt.md 生成日报并回复给我。
+
+完整步骤见 **[docs/cc-connect-wechat.md](docs/cc-connect-wechat.md)**。若微信聊天也要用本地 MiniCPM5，见 **[docs/cc-connect-local-llm.md](docs/cc-connect-local-llm.md)**。
+
+`config/feeds.toml` 中配置：
+
+```toml
+[settings.cc_connect]
+enabled = true
+project = "daily-digest"
+send_html = true
 ```
 
 ## 配置说明
 
 | 文件 | 说明 |
 |------|------|
-| `config/feeds.toml` | 订阅源与 Cookie（**已 gitignore，勿提交**） |
+| `config/feeds.toml` | 订阅源、Cookie、LLM 地址（**已 gitignore**） |
 | `config/feeds.example.toml` | 配置模板 |
-| `config/daily_report_prompt.md` | Agent 日报输出格式 |
+| `config/daily_report_prompt.md` | 日报输出格式 |
 
 ### B站 / 知乎 Cookie
 
-海外服务器直连常被限流，建议：
+在 Mac 浏览器登录对应站点后，复制**完整** Cookie 到 `feeds.toml`：
 
-1. 浏览器登录对应站点后复制**完整** Cookie 到 `feeds.toml`
-2. B站需包含 `SESSDATA`、`bili_jct`、`DedeUserID`
-3. 知乎需包含 `z_c0`
-4. 仍失败时可配置国内 VPS HTTP 代理（见文档讨论）
+1. B站需包含 `SESSDATA`、`bili_jct`、`DedeUserID`
+2. 知乎需包含 `z_c0`
 
-### YouTube
+### 小红书
 
-使用官方 RSS，填写 `channel_id`（`@handle` 也可只填 `user_id`，脚本会自动解析）。
+`platform = "xiaohongshu"`，`user_id` 填主页 URL 中 `profile/` 后的 ID，例如  
+`https://www.xiaohongshu.com/user/profile/65816ac90000000019013874` → `65816ac90000000019013874`。
+
+Mac 上默认**直连解析**主页 SSR 数据；若被风控，可在 `settings` 配置 `xiaohongshu_cookie`，或自建 RSSHub 并设置 `rsshub_base`。
+
+### 本地 LLM
+
+```toml
+[settings.llm]
+base_url = "http://127.0.0.1:1234/v1"
+model = "minicpm5-1b-mlx"
+```
 
 ## 项目结构
 
 ```
 .
 ├── fetch_feeds.py          # 抓取主脚本
+├── generate_report.py      # 本地模型生成日报
+├── run_daily.py            # 一键：抓取 + 日报 + 微信
+├── push_cc_connect.py        # 通过 cc-connect 推送到微信
+├── docs/cc-connect-wechat.md
 ├── requirements.txt
 ├── config/
 │   ├── feeds.example.toml
 │   ├── feeds.toml          # 本地配置（不入库）
 │   └── daily_report_prompt.md
-└── data/                   # 抓取结果（不入库）
+└── data/                   # 抓取与日报产物（不入库）
 ```
 
 ## License

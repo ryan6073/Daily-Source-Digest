@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""
+Claude Code stream-json compatible wrapper for LM Studio.
+
+Implements the bidirectional JSONL protocol that cc-connect expects:
+  stdin  ← {"type":"user_message","content":"..."}
+  stdout → system init → assistant message → result
+
+Calls LM Studio's /v1/chat/completions instead of Anthropic API.
+No network auth required.
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+import uuid
+import urllib.request
+import urllib.error
+
+# Use PYTHONUNBUFFERED-style line buffering via environment
+os.environ['PYTHONUNBUFFERED'] = '1'
+
+LM_STUDIO_URL = os.environ.get("LM_STUDIO_URL", "http://127.0.0.1:1234")
+DEFAULT_MODEL = os.environ.get("LM_STUDIO_MODEL", "minicpm5-1b-mlx")
+DEBUG_LOG = os.path.expanduser("~/.cc-connect/claude-wrapper.log")
+
+
+def debug(msg):
+    with open(DEBUG_LOG, "a") as f:
+        f.write(f"[{time.strftime('%H:%M:%S')}] {msg}\n")
+
+
+def emit(obj):
+    line = json.dumps(obj, ensure_ascii=False) + "\n"
+    debug(f"STDOUT>>> {line.rstrip()}")
+    os.write(1, line.encode('utf-8'))  # raw fd write, no buffering
+
+
+def call_lm_studio(messages, model):
+    body = json.dumps({
+        "model": model,
+        "messages": messages,
+        "max_tokens": 2048,
+        "temperature": 0.7,
+    }).encode()
+
+    req = urllib.request.Request(
+        f"{LM_STUDIO_URL}/v1/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        data = json.loads(resp.read())
+        return data["choices"][0]["message"]["content"]
+
+
+def handle_stream_json(args, session_id):
+    """Bidirectional JSONL mode — what cc-connect uses."""
+    debug(f"START stream-json mode, session={session_id}, args={sys.argv}")
+
+    system_prompt = args.append_system_prompt or args.system_prompt or ""
+    conversation = []
+    if system_prompt:
+        conversation.append({"role": "system", "content": system_prompt})
+
+    init_sent = False
+
+    initial_prompt = getattr(args, "prompt", None)
+    if initial_prompt:
+        _emit_init(args, session_id)
+        init_sent = True
+        conversation.append({"role": "user", "content": initial_prompt})
+        _respond(conversation, args.model, session_id)
+
+    debug("waiting for stdin...")
+    while True:
+        try:
+            line = sys.stdin.readline()
+        except (EOFError, KeyboardInterrupt):
+            debug("stdin EOF/interrupt")
+            break
+        if not line:  # EOF
+            debug("stdin empty (EOF)")
+            break
+        debug(f"stdin raw: {repr(line[:200])}")
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            debug(f"JSON decode error for: {line[:200]}")
+            continue
+
+        msg_type = msg.get("type", "")
+        debug(f"parsed msg type={msg_type}")
+
+        content = None
+        if msg_type == "user":
+            inner = msg.get("message", {})
+            content = inner.get("content", "")
+        elif msg_type == "user_message":
+            content = msg.get("content", "")
+
+        if content:
+            debug(f"user content: {content[:100]}")
+            conversation.append({"role": "user", "content": content})
+            _respond(conversation, args.model, session_id)
+            debug("turn done, exiting")
+            try:
+                sys.stdout.close()
+            except Exception:
+                pass
+            os._exit(0)
+        else:
+            debug(f"no content for type={msg_type}, keys={list(msg.keys())}")
+
+
+def _emit_init(args, session_id):
+    emit({
+        "type": "system",
+        "subtype": "init",
+        "cwd": args.work_dir or os.getcwd(),
+        "session_id": session_id,
+        "tools": [],
+        "mcp_servers": [],
+        "model": args.model,
+        "permissionMode": "default",
+        "uuid": str(uuid.uuid4()),
+    })
+    debug("emitted init")
+
+
+def _respond(conversation, model, session_id):
+    start = time.time()
+    debug(f"calling LM Studio: model={model}, url={LM_STUDIO_URL}, msgs={len(conversation)}")
+    try:
+        text = call_lm_studio(conversation, model)
+        debug(f"LM Studio response: {text[:100]}")
+    except Exception as e:
+        text = f"LM Studio 调用失败: {e}"
+        debug(f"LM Studio ERROR: {e}")
+
+    duration = int((time.time() - start) * 1000)
+    conversation.append({"role": "assistant", "content": text})
+
+    emit({
+        "type": "assistant",
+        "message": {
+            "model": model,
+            "id": f"msg_{uuid.uuid4().hex[:24]}",
+            "type": "message",
+            "role": "assistant",
+            "content": [{"type": "text", "text": text}],
+            "stop_reason": "end_turn",
+            "usage": {"input_tokens": 0, "output_tokens": 0},
+        },
+        "session_id": session_id,
+        "uuid": str(uuid.uuid4()),
+    })
+
+    debug("emitted assistant, now emitting result")
+    emit({
+        "type": "result",
+        "subtype": "success",
+        "is_error": False,
+        "duration_ms": duration,
+        "duration_api_ms": duration,
+        "num_turns": 1,
+        "result": text,
+        "session_id": session_id,
+        "total_cost_usd": 0,
+        "usage": {"input_tokens": 0, "output_tokens": 0},
+    })
+
+
+def handle_simple(prompt, model, system_prompt=None):
+    """Simple -p mode — direct text output."""
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+
+    try:
+        text = call_lm_studio(messages, model)
+        print(text)
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("-p", "--print", dest="prompt", nargs="?", const="", default=None)
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--output-format", dest="output_format", default="text")
+    parser.add_argument("--input-format", dest="input_format", default="text")
+    parser.add_argument("--resume", default=None)
+    parser.add_argument("--session-id", default=None)
+    parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--permission-prompt-tool", default=None)
+    parser.add_argument("--append-system-prompt", default=None)
+    parser.add_argument("--system-prompt", default=None)
+    parser.add_argument("--version", action="store_true")
+    parser.add_argument("--max-turns", type=int, default=None)
+    parser.add_argument("--continue", dest="cont", action="store_true")
+    parser.add_argument("--include-partial-messages", action="store_true")
+    parser.add_argument("--no-session-persistence", action="store_true")
+    parser.add_argument("--allowedTools", nargs="*", default=None)
+    parser.add_argument("--disallowedTools", nargs="*", default=None)
+    parser.add_argument("--permission-mode", default=None)
+    parser.add_argument("--help", "-h", action="store_true")
+    parser.add_argument("prompt_positional", nargs="?", default=None)
+
+    args, _unknown = parser.parse_known_args()
+    args.work_dir = os.environ.get("CLAUDE_WORK_DIR", os.getcwd())
+
+    if args.version:
+        print("2.0.0 (LM Studio wrapper)")
+        return
+
+    if args.help:
+        print("claude (LM Studio wrapper) — see scripts/claude in Daily-Source-Digest")
+        return
+
+    session_id = args.session_id or args.resume or str(uuid.uuid4())
+
+    if args.output_format == "stream-json" or args.input_format == "stream-json":
+        prompt_text = args.prompt if args.prompt else args.prompt_positional
+        if prompt_text:
+            args.prompt = prompt_text
+        else:
+            args.prompt = None
+        handle_stream_json(args, session_id)
+        return
+
+    prompt_text = args.prompt if args.prompt else args.prompt_positional
+    if not prompt_text:
+        if not sys.stdin.isatty():
+            prompt_text = sys.stdin.read().strip()
+    if not prompt_text:
+        print("Error: no prompt (-p or stdin)", file=sys.stderr)
+        sys.exit(1)
+
+    handle_simple(prompt_text, args.model, args.system_prompt or args.append_system_prompt)
+
+
+if __name__ == "__main__":
+    main()
